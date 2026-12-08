@@ -1,0 +1,60 @@
+name: Build Thai portable
+# Builds a portable Windows zip of PoB-PoE2 (Thai) with the Thai-capable SimpleGraphic.dll
+# taken from the latest successful "Build DLL" run of your PathOfBuilding-SimpleGraphic fork.
+on:
+  workflow_dispatch:
+    inputs:
+      sg_repo:
+        description: "SimpleGraphic fork (owner/repo)"
+        required: false
+        default: ""
+      sg_branch:
+        description: "SimpleGraphic branch"
+        required: false
+        default: "thai-text"
+  push:
+    tags: ["th-v*"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SG_REPO: ${{ inputs.sg_repo || format('{0}/PathOfBuilding-SimpleGraphic', github.repository_owner) }}
+      SG_BRANCH: ${{ inputs.sg_branch || 'thai-text' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Thai SimpleGraphic DLLs
+        run: |
+          RUN_ID=$(gh run list -R "$SG_REPO" -b "$SG_BRANCH" -w "Build DLL" -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -z "$RUN_ID" ]; then echo "No successful Build DLL run on $SG_REPO@$SG_BRANCH"; exit 1; fi
+          echo "Using run $RUN_ID"
+          mkdir -p sg
+          gh run download "$RUN_ID" -R "$SG_REPO" -n SimpleGraphic-x64-windows.dll -D sg
+          gh run download "$RUN_ID" -R "$SG_REPO" -n SimpleGraphic-x64-windows-deps.dll -D sg
+          ls -la sg
+      - name: Assemble portable folder
+        run: |
+          OUT="PoB-PoE2-Thai"
+          mkdir -p "$OUT"
+          cp -r runtime/. "$OUT/"
+          cp -f sg/*.dll "$OUT/"
+          cp -r src/. "$OUT/"
+          # A manifest without branch/platform keeps the auto-updater off,
+          # so upstream updates never overwrite the Thai files.
+          sed -E 's/ (branch|platform)="[^"]*"//g' manifest.xml > "$OUT/manifest.xml"
+          cp LICENSE.md "$OUT/" 2>/dev/null || true
+          cp tools/thai/README-TH.md "$OUT/" 2>/dev/null || true
+          (cd "$OUT" && zip -qr "../PoB-PoE2-Thai.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PoB-PoE2-Thai
+          path: PoB-PoE2-Thai.zip
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: PoB-PoE2-Thai.zip
+          name: PoB PoE2 ภาษาไทย ${{ github.ref_name }}
