@@ -70,6 +70,13 @@ function launch:OnInit()
 	RenderInit("DPI_AWARE")
 	ConPrintf("Loading main script...")
 	local errMsg
+	-- Thai interface: wraps the text drawing functions before any UI is built
+	local thaiErr, thaiModule = PLoadModule("Modules/Thai")
+	if thaiErr then
+		ConPrintf("Thai interface disabled: %s", thaiErr)
+	else
+		thai = thaiModule
+	end
 	errMsg, self.main = PLoadModule("Modules/Main")
 	if errMsg then
 		self:ShowErrMsg("Error loading main script: %s", errMsg)

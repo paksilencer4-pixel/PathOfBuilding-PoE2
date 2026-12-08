@@ -359,6 +359,11 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		self.viewMode = "COMPARE"
 	end)
 	self.controls.modeCompare.locked = function() return self.viewMode == "COMPARE" end
+	self.controls.modeAssistant = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.modeCompare, "RIGHT" }, { 4, 0, 148, 20 }, "ผู้ช่วย (AI)", function()
+		self.viewMode = "ASSISTANT"
+	end)
+	self.controls.modeAssistant.locked = function() return self.viewMode == "ASSISTANT" end
+	self.controls.modeAssistant.tooltipText = "ผู้ช่วยวิเคราะห์บิลด์และแนะนำการอัปเกรด/เทรด เป็นภาษาไทย (ใช้ API key ของ Anthropic)"
 	-- Skills
 	self.controls.mainSkillLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.anchorSideBar, "TOPLEFT" }, { 0, 80, 300, 16 }, "^7Main Skill:")
 	self.controls.mainSocketGroup = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.mainSkillLabel, "BOTTOMLEFT" }, { 0, 2, 300, 18 }, nil, function(index, value)
@@ -537,6 +542,7 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 	-- ensure that we don't refer to outdated calc tab sections
 	self.breakdownIndex = nil
 	self.compareTab = new("CompareTab"):CompareTab(self)
+	self.assistantTab = new("AssistantTab"):AssistantTab(self)
 	-- Used for pinned calculation panes
 	self.overlayPanes = { }
 
@@ -1427,6 +1433,8 @@ function buildMode:OnFrame(inputEvents)
 		self.importTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "NOTES" then
 		self.notesTab:Draw(tabViewPort, inputEvents)
+	elseif self.viewMode == "ASSISTANT" then
+		self.assistantTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "PARTY" then
 		self.partyTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "CONFIG" then

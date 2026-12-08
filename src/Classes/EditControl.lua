@@ -3,6 +3,11 @@
 -- Class: Edit Control
 -- Basic edit control.
 --
+-- Text typed by the user is drawn untranslated (see Modules/Thai.lua); only the prompt and placeholder are interface text
+local DrawStringRaw = DrawStringRaw or DrawString
+local DrawStringWidthRaw = DrawStringWidthRaw or DrawStringWidth
+local DrawStringCursorIndexRaw = DrawStringCursorIndexRaw or DrawStringCursorIndex
+local function TH(text) return thai and thai.T(text) or text end
 local m_max = math.max
 local m_min = math.min
 local m_floor = math.floor
@@ -212,10 +217,10 @@ function EditClass:UpdateScrollBars()
 	local width, height = self:GetSize()
 	local textHeight = self.lineHeight or (height - 4)
 	if self.lineHeight then
-		self.controls.scrollBarH:SetContentDimension(DrawStringWidth(textHeight, self.font, self.buf) + 2, width - 18)
+		self.controls.scrollBarH:SetContentDimension(DrawStringWidthRaw(textHeight, self.font, self.buf) + 2, width - 18)
 		self.controls.scrollBarV:SetContentDimension(newlineCount(self.buf.."\n") * textHeight, height - (self.controls.scrollBarH.enabled and 18 or 4))
 	else
-		self.controls.scrollBarH:SetContentDimension(DrawStringWidth(textHeight, self.font, self.buf) + 2, width - 4 - (self.prompt and DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2 or 0))
+		self.controls.scrollBarH:SetContentDimension(DrawStringWidthRaw(textHeight, self.font, self.buf) + 2, width - 4 - (self.prompt and DrawStringWidthRaw(textHeight, self.font, TH(self.prompt)) + textHeight/2 or 0))
 	end
 end
 
@@ -223,7 +228,7 @@ function EditClass:ScrollCaretIntoView()
 	local width, height = self:GetSize()
 	local textHeight = self.lineHeight or (height - 4)
 	local pre = self.buf:sub(1, self.caret - 1)
-	local caretX = DrawStringWidth(textHeight, self.font, lastLine(pre))
+	local caretX = DrawStringWidthRaw(textHeight, self.font, lastLine(pre))
 	self:UpdateScrollBars()
 	self.controls.scrollBarH:ScrollIntoView(caretX - textHeight, textHeight * 2)
 	if self.lineHeight then
@@ -234,9 +239,9 @@ end
 
 function EditClass:MoveCaretVertically(offset)
 	local pre = self.buf:sub(1, self.caret - 1)
-	local caretX = DrawStringWidth(self.lineHeight, self.font, lastLine(pre))
+	local caretX = DrawStringWidthRaw(self.lineHeight, self.font, lastLine(pre))
 	local caretY = newlineCount(pre) * self.lineHeight
-	self.caret = DrawStringCursorIndex(self.lineHeight, self.font, self.buf, caretX + 1, caretY + self.lineHeight/2 + offset)
+	self.caret = DrawStringCursorIndexRaw(self.lineHeight, self.font, self.buf, caretX + 1, caretY + self.lineHeight/2 + offset)
 	self.lastUndoState.caret = self.caret
 	self:ScrollCaretIntoView()
 	self.blinkStart = GetTime()
@@ -275,11 +280,11 @@ function EditClass:Draw(viewPort, noTooltip)
 	local textHeight = self.lineHeight or (height - 4)
 	if self.prompt then
 		if not enabled then
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.disableCol..self.prompt)
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, self.disableCol..TH(self.prompt))
 		else
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.textCol..self.prompt..":")
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, self.textCol..TH(self.prompt)..":")
 		end
-		textX = textX + DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2
+		textX = textX + DrawStringWidthRaw(textHeight, self.font, TH(self.prompt)) + textHeight/2
 	end
 	if enabled and mOver and not noTooltip then
 		SetDrawLayer(nil, 100)
@@ -296,16 +301,16 @@ function EditClass:Draw(viewPort, noTooltip)
 	if not enabled or not self.hasFocus then
 		if self.buf == '' and self.placeholder then
 			SetDrawColor(self.disableCol)
-			DrawString(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, self.placeholder)
+			DrawStringRaw(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, TH(self.placeholder))
 		else
 			SetDrawColor(self.inactiveCol)
 			if self.inactiveText then
 				local inactiveText = type(self.inactiveText) == "string" and self.inactiveText or self.inactiveText(self.buf)
-				DrawString(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, inactiveText)
+				DrawStringRaw(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, inactiveText)
 			elseif self.protected then
-				DrawString(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, string.rep(protected_replace, #self.buf))
+				DrawStringRaw(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, string.rep(protected_replace, #self.buf))
 			else
-				DrawString(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, self.buf)
+				DrawStringRaw(-self.controls.scrollBarH.offset, -self.controls.scrollBarV.offset, "LEFT", textHeight, self.font, self.buf)
 			end
 		end
 		SetViewport()
@@ -317,7 +322,7 @@ function EditClass:Draw(viewPort, noTooltip)
 	end
 	if self.drag then
 		local cursorX, cursorY = GetCursorPos()
-		self.caret = DrawStringCursorIndex(textHeight, self.font, self.buf, cursorX - textX + self.controls.scrollBarH.offset, cursorY - textY + self.controls.scrollBarV.offset)
+		self.caret = DrawStringCursorIndexRaw(textHeight, self.font, self.buf, cursorX - textX + self.controls.scrollBarH.offset, cursorY - textY + self.controls.scrollBarV.offset)
 		self.lastUndoState.caret = self.caret
 		self:ScrollCaretIntoView()
 	end
@@ -331,13 +336,13 @@ function EditClass:Draw(viewPort, noTooltip)
 		for s, line, e in (self.buf.."\n"):gmatch("()([^\n]*)\n()") do
 			textX = -self.controls.scrollBarH.offset
 			if left >= e or right <= s then
-				DrawString(textX, textY, "LEFT", textHeight, self.font, line)
+				DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, line)
 			end
 			if left < e then
 				if left > s then
 					local pre = line:sub(1, left - s)
-					DrawString(textX, textY, "LEFT", textHeight, self.font, pre)
-					textX = textX + DrawStringWidth(textHeight, self.font, pre)
+					DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, pre)
+					textX = textX + DrawStringWidthRaw(textHeight, self.font, pre)
 				end
 				if left >= s and left == self.caret then
 					caretX, caretY = textX, textY
@@ -348,10 +353,10 @@ function EditClass:Draw(viewPort, noTooltip)
 				if right >= e then
 					sel = sel .. "  "
 				end
-				local selWidth = DrawStringWidth(textHeight, self.font, sel)
+				local selWidth = DrawStringWidthRaw(textHeight, self.font, sel)
 				SetDrawColor(self.selBGCol)
 				DrawImage(nil, textX, textY, selWidth, textHeight)
-				DrawString(textX, textY, "LEFT", textHeight, self.font, sel)
+				DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, sel)
 				SetDrawColor(self.textCol)
 				textX = textX + selWidth
 			end
@@ -361,8 +366,8 @@ function EditClass:Draw(viewPort, noTooltip)
 			if right > s then
 				if right < e then
 					local post = line:sub(right - s + 1)
-					DrawString(textX, textY, "LEFT", textHeight, self.font, post)
-					textX = textX + DrawStringWidth(textHeight, self.font, post)
+					DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, post)
+					textX = textX + DrawStringWidthRaw(textHeight, self.font, post)
 				end
 			end
 			textY = textY + textHeight
@@ -380,23 +385,23 @@ function EditClass:Draw(viewPort, noTooltip)
 		local sel = self.selCol .. StripEscapes(self.buf:sub(left, right - 1))
 		local post = self.textCol .. self.buf:sub(right)
 		if self.protected then
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.textCol .. string.rep(protected_replace, #pre-#self.textCol))
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, self.textCol .. string.rep(protected_replace, #pre-#self.textCol))
 		else
-			DrawString(textX, textY, "LEFT", textHeight, self.font, pre)
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, pre)
 		end
-		textX = textX + DrawStringWidth(textHeight, self.font, pre)
-		local selWidth = DrawStringWidth(textHeight, self.font, sel)
+		textX = textX + DrawStringWidthRaw(textHeight, self.font, pre)
+		local selWidth = DrawStringWidthRaw(textHeight, self.font, sel)
 		SetDrawColor(self.selBGCol)
 		DrawImage(nil, textX, textY, selWidth, textHeight)
 		if self.protected then
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.selCol .. string.rep(protected_replace, #sel-#self.selCol))
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, self.selCol .. string.rep(protected_replace, #sel-#self.selCol))
 		else
-			DrawString(textX, textY, "LEFT", textHeight, self.font, sel)
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, sel)
 		end
 		if self.protected and #post > 0 then
-			DrawString(textX + selWidth, textY, "LEFT", textHeight, self.font, self.textCol .. string.rep(protected_replace, #post-#self.textCol))
+			DrawStringRaw(textX + selWidth, textY, "LEFT", textHeight, self.font, self.textCol .. string.rep(protected_replace, #post-#self.textCol))
 		else
-			DrawString(textX + selWidth, textY, "LEFT", textHeight, self.font, post)
+			DrawStringRaw(textX + selWidth, textY, "LEFT", textHeight, self.font, post)
 		end
 		if (GetTime() - self.blinkStart) % 1000 < 500 then
 			local caretX = (self.caret > self.sel) and textX + selWidth or textX
@@ -406,20 +411,20 @@ function EditClass:Draw(viewPort, noTooltip)
 	else
 		if self.buf == '' and self.placeholder then
 			SetDrawColor(self.disableCol)
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.placeholder)
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, TH(self.placeholder))
 		end
 		local pre = self.textCol .. self.buf:sub(1, self.caret - 1)
 		local post = self.buf:sub(self.caret)
 		if self.protected then
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.textCol .. string.rep(protected_replace, #pre-#self.textCol))
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, self.textCol .. string.rep(protected_replace, #pre-#self.textCol))
 		else
-			DrawString(textX, textY, "LEFT", textHeight, self.font, pre)
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, pre)
 		end
-		textX = textX + DrawStringWidth(textHeight, self.font, pre)
+		textX = textX + DrawStringWidthRaw(textHeight, self.font, pre)
 		if self.protected and #post > 0 then
-			DrawString(textX, textY, "LEFT", textHeight, self.font, string.rep(protected_replace, #post))
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, string.rep(protected_replace, #post))
 		else
-			DrawString(textX, textY, "LEFT", textHeight, self.font, post)
+			DrawStringRaw(textX, textY, "LEFT", textHeight, self.font, post)
 		end
 		if (GetTime() - self.blinkStart) % 1000 < 500 then
 			SetDrawColor(self.textCol)
@@ -496,10 +501,10 @@ function EditClass:OnKeyDown(key, doubleClick)
 			local textY = y + 2
 			local textHeight = self.lineHeight or (height - 4)
 			if self.prompt then
-				textX = textX + DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2
+				textX = textX + DrawStringWidthRaw(textHeight, self.font, TH(self.prompt)) + textHeight/2
 			end
 			local cursorX, cursorY = GetCursorPos()
-			self.caret = DrawStringCursorIndex(textHeight, self.font, self.buf, cursorX - textX + self.controls.scrollBarH.offset, cursorY - textY + self.controls.scrollBarV.offset)
+			self.caret = DrawStringCursorIndexRaw(textHeight, self.font, self.buf, cursorX - textX + self.controls.scrollBarH.offset, cursorY - textY + self.controls.scrollBarV.offset)
 			self.sel = self.caret
 			self.lastUndoState.caret = self.caret
 			self:ScrollCaretIntoView()

@@ -107,6 +107,9 @@ function main:Init()
 	self.showTitlebarName = true
 	self.dpiScaleOverridePercent = GetDPIScaleOverridePercent and GetDPIScaleOverridePercent() or 0
 	self.showWarnings = true
+	self.thaiInterface = true
+	self.assistantModel = "claude-sonnet-5-5"
+	self.assistantRememberKey = false
 	self.slotOnlyTooltips = true
 	self.migrateAugments = true
 	self.notSupportedModTooltips = true
@@ -665,6 +668,21 @@ function main:LoadSettings(ignoreBuild)
 				if node.attrib.lastExportWebsite then
 					self.lastExportWebsite = node.attrib.lastExportWebsite
 				end
+				if node.attrib.assistantModel then
+					self.assistantModel = node.attrib.assistantModel
+				end
+				if node.attrib.assistantRememberKey then
+					self.assistantRememberKey = node.attrib.assistantRememberKey == "true"
+				end
+				if node.attrib.assistantApiKey and self.assistantRememberKey then
+					self.assistantApiKey = node.attrib.assistantApiKey
+				end
+				if node.attrib.thaiInterface then
+					self.thaiInterface = node.attrib.thaiInterface == "true"
+					if thai then
+						thai.SetEnabled(self.thaiInterface)
+					end
+				end
 				if node.attrib.showWarnings then
 					self.showWarnings = node.attrib.showWarnings == "true"
 				end
@@ -824,6 +842,10 @@ function main:SaveSettings()
 		defaultItemAffixQuality = tostring(self.defaultItemAffixQuality or 0.5),
 		lastExportWebsite = self.lastExportWebsite,
 		showWarnings = tostring(self.showWarnings),
+		thaiInterface = tostring(self.thaiInterface),
+		assistantModel = self.assistantModel,
+		assistantRememberKey = tostring(self.assistantRememberKey),
+		assistantApiKey = self.assistantRememberKey and self.assistantApiKey or nil,
 		slotOnlyTooltips = tostring(self.slotOnlyTooltips),
 		migrateAugments = tostring(self.migrateAugments),
 		notSupportedModTooltips = tostring(self.notSupportedModTooltips),
@@ -910,6 +932,7 @@ function main:OpenOptionsPopup(savedState)
 		defaultCharLevel = self.defaultCharLevel or 1,
 		defaultItemAffixQuality = self.defaultItemAffixQuality or 0.5,
 		showWarnings = self.showWarnings,
+		thaiInterface = self.thaiInterface,
 		slotOnlyTooltips = self.slotOnlyTooltips,
 		migrateAugments = self.migrateAugments,
 		notSupportedModTooltips = self.notSupportedModTooltips,
@@ -923,7 +946,7 @@ function main:OpenOptionsPopup(savedState)
 	}
 
 	-- NOTE: Height needs to be adjusted if more menu options are added
-	local oneColumnHeightReq = 850 -- Min height required to not split menu into two columns
+	local oneColumnHeightReq = 872 -- Min height required to not split menu into two columns
 	local columnWidth = 600
 
 	local startingY = 20
@@ -1100,6 +1123,16 @@ function main:OpenOptionsPopup(savedState)
 
 	nextRow()
 
+	controls.thaiInterface = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, "^7Thai UI (ภาษาไทย):", function(state)
+		self.thaiInterface = state
+		if thai then
+			thai.SetEnabled(state)
+		end
+	end)
+	controls.thaiInterface.tooltipText = "Show the interface in Thai. English game text stays available by turning this off."
+	controls.thaiInterface.state = self.thaiInterface
+	nextRow()
+
 	local leftColumnMaxY = currentY -- store left column height
 
 	-- Check for two column layout
@@ -1266,6 +1299,10 @@ function main:OpenOptionsPopup(savedState)
 		self.defaultCharLevel = savedState.defaultCharLevel
 		self.defaultItemAffixQuality = savedState.defaultItemAffixQuality
 		self.showWarnings = savedState.showWarnings
+		self.thaiInterface = savedState.thaiInterface
+		if thai then
+			thai.SetEnabled(self.thaiInterface)
+		end
 		self.slotOnlyTooltips = savedState.slotOnlyTooltips
 		self.migrateAugments = savedState.migrateAugments
 		self.notSupportedModTooltips = savedState.notSupportedModTooltips
