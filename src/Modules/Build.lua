@@ -359,7 +359,12 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		self.viewMode = "COMPARE"
 	end)
 	self.controls.modeCompare.locked = function() return self.viewMode == "COMPARE" end
-	self.controls.modeAssistant = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.modeCompare, "RIGHT" }, { 4, 0, 148, 20 }, "ผู้ช่วย (AI)", function()
+	self.controls.modeSummary = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.modeCompare, "RIGHT" }, { 4, 0, 90, 20 }, "สรุปบิลด์", function()
+		self.viewMode = "SUMMARY"
+	end)
+	self.controls.modeSummary.locked = function() return self.viewMode == "SUMMARY" end
+	self.controls.modeSummary.tooltipText = "ค่าสำคัญของบิลด์ ค่าต้านทาน และสิ่งที่ควรแก้ก่อน"
+	self.controls.modeAssistant = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.modeSummary, "RIGHT" }, { 4, 0, 110, 20 }, "ผู้ช่วย (AI)", function()
 		self.viewMode = "ASSISTANT"
 	end)
 	self.controls.modeAssistant.locked = function() return self.viewMode == "ASSISTANT" end
@@ -543,6 +548,7 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 	self.breakdownIndex = nil
 	self.compareTab = new("CompareTab"):CompareTab(self)
 	self.assistantTab = new("AssistantTab"):AssistantTab(self)
+	self.summaryTab = new("SummaryTab"):SummaryTab(self)
 	-- Used for pinned calculation panes
 	self.overlayPanes = { }
 
@@ -1435,6 +1441,8 @@ function buildMode:OnFrame(inputEvents)
 		self.notesTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "ASSISTANT" then
 		self.assistantTab:Draw(tabViewPort, inputEvents)
+	elseif self.viewMode == "SUMMARY" then
+		self.summaryTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "PARTY" then
 		self.partyTab:Draw(tabViewPort, inputEvents)
 	elseif self.viewMode == "CONFIG" then

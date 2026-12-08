@@ -553,7 +553,14 @@ function PassiveTreeViewClass:Draw(build, viewPort, inputEvents)
 	elseif treeClick == "RIGHT" then
 		-- User right-clicked on a node
 		if hoverNode then
-			if IsKeyDown("SHIFT") then
+			if IsKeyDown("ALT") and build.assistantTab then
+				-- Alt+Right-Click: ask the AI assistant about this node
+				local lines = { hoverNode.dn or hoverNode.name or "" }
+				for _, line in ipairs(hoverNode.sd or { }) do
+					t_insert(lines, line)
+				end
+				build.assistantTab:OpenAskMenu("โหนด passive", hoverNode.dn or hoverNode.name or "Passive", table.concat(lines, "\n"))
+			elseif IsKeyDown("SHIFT") then
 				-- Shift+Right-Click: open a popup to edit the per-node author note
 				-- (consumed by the PoE2 .build export as the node's additional_text).
 				local nodeId = hoverNode.id

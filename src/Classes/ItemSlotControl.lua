@@ -199,6 +199,15 @@ function ItemSlotClass:OnKeyDown(key)
 	if mOverControl and mOverControl == self.controls.activate then
 		return mOverControl:OnKeyDown(key)
 	end
+	-- Right-click on an equipped item: ask the AI assistant about it
+	local assistant = self.itemsTab.build.assistantTab
+	if key == "RIGHTBUTTON" and assistant and not self.dropped and self:IsMouseOver() and self.selItemId and self.selItemId ~= 0 then
+		local item = self.itemsTab.items[self.selItemId]
+		if item then
+			assistant:OpenAskMenu("ไอเทม", (self.label or self.slotName) .. ": " .. (item.name or ""), item:BuildRaw())
+			return self
+		end
+	end
 	return self.DropDownControl:OnKeyDown(key)
 end
 

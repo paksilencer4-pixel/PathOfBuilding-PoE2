@@ -404,4 +404,32 @@ function AssistantTabClass:Draw(viewPort, inputEvents)
 	self:DrawControls(viewPort)
 end
 
+-- Opened from other tabs: right-click on an equipped item, Alt+right-click on a passive node,
+-- or the "ถาม AI" buttons on the summary tab.
+function AssistantTabClass:AskAbout(kind, detail, question)
+	self.build.viewMode = "ASSISTANT"
+	local q = question or ("ช่วยอธิบาย" .. kind .. "นี้ และบอกว่าเหมาะกับบิลด์ของฉันไหม ถ้าควรเปลี่ยนหรืออัปเกรด ควรหาแบบไหน")
+	if detail and detail ~= "" then
+		q = q .. "\n\n" .. kind .. ":\n" .. detail
+	end
+	self:Ask(q, true)
+end
+
+function AssistantTabClass:OpenAskMenu(kind, title, detail)
+	local controls = { }
+	controls.title = new("LabelControl"):LabelControl(nil, { 0, 22, 0, 16 }, "^7" .. title)
+	controls.ask = new("ButtonControl"):ButtonControl(nil, { 0, 50, 300, 24 }, "ถาม AI เกี่ยวกับ" .. kind .. "นี้", function()
+		main:ClosePopup()
+		self:AskAbout(kind, detail)
+	end)
+	controls.trade = new("ButtonControl"):ButtonControl(nil, { 0, 80, 300, 24 }, "เปิดเว็บเทรดหาของที่ดีกว่า", function()
+		main:ClosePopup()
+		OpenURL("https://www.pathofexile.com/trade2")
+	end)
+	controls.cancel = new("ButtonControl"):ButtonControl(nil, { 0, 114, 100, 22 }, "ยกเลิก", function()
+		main:ClosePopup()
+	end)
+	main:OpenPopup(m_max(340, DrawStringWidth(16, "VAR", title) + 40), 146, "ผู้ช่วย AI", controls, "ask", nil, "cancel")
+end
+
 return AssistantTabClass
