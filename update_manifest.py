@@ -1,6 +1,7 @@
 """This script requires Python 3.10.0 or higher to run."""
 
 import configparser
+import os
 import fnmatch
 import hashlib
 import logging
@@ -73,7 +74,7 @@ def create_manifest(version: str | None = None, replace: bool = False) -> None:
         logging.critical(f"Manifest configuration file not found in path '{base_path}'")
         return
 
-    base_url = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/{branch}/"
+    base_url = os.environ.get("POB_BASE_URL") or "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/{branch}/"
     parts: list[dict[str, str]] = []
     for part in config.sections():
         url = base_url + config[part]["path"]

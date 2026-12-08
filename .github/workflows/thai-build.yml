@@ -27,6 +27,8 @@ jobs:
       SG_BRANCH: ${{ inputs.sg_branch || 'thai-text' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: thai
       - name: Download Thai SimpleGraphic DLLs
         run: |
           RUN_ID=$(gh run list -R "$SG_REPO" -b "$SG_BRANCH" -w "Build DLL" -s success -L 1 --json databaseId -q '.[0].databaseId')
@@ -36,17 +38,32 @@ jobs:
           gh run download "$RUN_ID" -R "$SG_REPO" -n SimpleGraphic-x64-windows.dll -D sg
           gh run download "$RUN_ID" -R "$SG_REPO" -n SimpleGraphic-x64-windows-deps.dll -D sg
           ls -la sg
+      - name: Put Thai DLLs into runtime and refresh the update manifest
+        id: manifest
+        run: |
+          cp -f sg/*.dll runtime/
+          BASE=$(grep -oP '<Version number="\K[^"-]+' manifest.xml)
+          VER="${BASE}-th.${{ github.run_number }}"
+          export POB_BASE_URL="https://raw.githubusercontent.com/${{ github.repository }}/{branch}/"
+          python3 update_manifest.py --quiet --in-place --set-version "$VER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runtime manifest.xml
+          git commit -m "Thai build $VER: DLLs and update manifest [skip ci]" || true
+          git push origin HEAD:thai
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
       - name: Assemble portable folder
         run: |
           OUT="PoB-PoE2-Thai"
           mkdir -p "$OUT"
           cp -r runtime/. "$OUT/"
-          cp -f sg/*.dll "$OUT/"
           cp -r src/. "$OUT/"
-          # A manifest without branch/platform keeps the auto-updater off,
-          # so upstream updates never overwrite the Thai files.
-          sed -E 's/ (branch|platform)="[^"]*"//g' manifest.xml > "$OUT/manifest.xml"
-          cp LICENSE.md "$OUT/" 2>/dev/null || true
+          rm -f "$OUT/HeadlessWrapper.lua"
+          # branch + platform turn the built-in updater on; it reads this fork's thai branch
+          sed -E 's#<Version number="([^"]*)" */>#<Version number="\1" branch="thai" platform="win32" />#' manifest.xml > "$OUT/manifest.xml"
+          grep -m1 "<Version" "$OUT/manifest.xml"
+          cp changelog.txt help.txt LICENSE.md "$OUT/" 2>/dev/null || true
           cp tools/thai/README-TH.md "$OUT/" 2>/dev/null || true
           (cd "$OUT" && zip -qr "../PoB-PoE2-Thai.zip" .)
       - uses: actions/upload-artifact@v4
@@ -58,6 +75,6 @@ jobs:
         with:
           files: PoB-PoE2-Thai.zip
           tag_name: th-build-${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: PoB PoE2 ภาษาไทย (build ${{ github.run_number }})
+          target_commitish: ${{ steps.manifest.outputs.sha }}
+          name: PoB PoE2 ภาษาไทย ${{ steps.manifest.outputs.ver }}
           make_latest: true
