@@ -13,7 +13,8 @@ on:
         required: false
         default: "thai-text"
   push:
-    tags: ["th-v*"]
+    branches: ["thai"]
+    paths-ignore: ["**.md"]
 permissions:
   contents: write
   actions: read
@@ -53,8 +54,10 @@ jobs:
           name: PoB-PoE2-Thai
           path: PoB-PoE2-Thai.zip
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: PoB-PoE2-Thai.zip
-          name: PoB PoE2 ภาษาไทย ${{ github.ref_name }}
+          tag_name: th-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: PoB PoE2 ภาษาไทย (build ${{ github.run_number }})
+          make_latest: true
